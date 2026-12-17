@@ -1,0 +1,37 @@
+name: save
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - links.txt
+  schedule:
+    - cron: "17 */6 * * *"
+
+concurrency: save
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python pixiv_telegram_bot.py --batch links.txt
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ALLOWED_USER_ID: ${{ secrets.CHAT_ID }}
+          PIXIV_COOKIE: ${{ secrets.PIXIV_COOKIE }}
+      - if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A done.txt failed.txt 2>/dev/null || true
+          git commit -m "progress" || true
+          git push || true
+          
